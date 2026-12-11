@@ -1,6 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { recategorizeAll } from './categorize';
+import { categorize, recategorizeAll } from './categorize';
 import { DEFAULT_CATEGORIES, DEFAULT_RULES, DEFAULT_SETTINGS, UNCATEGORIZED } from './defaults';
 import { makeFormatter, type Fmt } from './format';
 import type { AppData, Budget, Category, Goal, ImportRecord, Rule, Settings, Transaction } from './types';
@@ -18,7 +18,39 @@ export function emptyData(): AppData {
     goals: [],
     imports: [],
     settings: DEFAULT_SETTINGS,
+    migrations: MIGRATIONS.map((m) => m.id),
   };
+}
+
+/**
+ * Upgrades for data saved by older versions. Each adds what a new version introduced
+ * (categories, built-in rules) without touching anything the user changed.
+ */
+const MIGRATIONS: { id: string; categories: string[]; extraPatterns?: string[] }[] = [
+  { id: 'add-taxes', categories: ['taxes'], extraPatterns: ['skatteåterbäring', 'återbetalning skatt'] },
+];
+
+function migrate(d: AppData): AppData {
+  const done = new Set(d.migrations ?? []);
+  for (const m of MIGRATIONS) {
+    if (done.has(m.id)) continue;
+    const newCats = DEFAULT_CATEGORIES.filter((c) => m.categories.includes(c.id) && !d.categories.some((x) => x.id === c.id));
+    // add the built-in rules that point at the new categories (or are entirely new seeds)
+    const have = new Set(d.rules.map((r) => `${r.pattern}|${r.categoryId}|${r.direction ?? ''}`));
+    const newRules = DEFAULT_RULES.filter((r) => m.categories.includes(r.categoryId) || m.extraPatterns?.includes(r.pattern))
+      .filter((r) => !have.has(`${r.pattern}|${r.categoryId}|${r.direction ?? ''}`))
+      .map((r) => ({ ...r, id: `seed-${m.id}-${r.id}` }));
+    const rules = [...d.rules, ...newRules];
+    // move only transactions that the new rules now place in a new category; hand-picked ones stay
+    const transactions = d.transactions.map((t) => {
+      if (t.manual) return t;
+      const c = categorize(t.description, t.amount, rules);
+      return m.categories.includes(c) && c !== t.categoryId ? { ...t, categoryId: c } : t;
+    });
+    d = { ...d, categories: [...d.categories, ...newCats], rules, transactions };
+    done.add(m.id);
+  }
+  return { ...d, migrations: [...done] };
 }
 
 /** Validate and fill gaps in a loaded/imported backup. */
@@ -28,8 +60,9 @@ export function normalizeData(raw: unknown): AppData {
   const base = emptyData();
   const categories = Array.isArray(d.categories) && d.categories.length ? d.categories : base.categories;
   if (!categories.some((c) => c.id === UNCATEGORIZED)) categories.push(base.categories.find((c) => c.id === UNCATEGORIZED)!);
-  return {
+  return migrate({
     version: 1,
+    migrations: d.migrations ?? [],
     transactions: d.transactions,
     categories,
     rules: Array.isArray(d.rules) ? d.rules : base.rules,
@@ -37,7 +70,7 @@ export function normalizeData(raw: unknown): AppData {
     goals: Array.isArray(d.goals) ? d.goals : [],
     imports: Array.isArray(d.imports) ? d.imports : [],
     settings: { ...base.settings, ...(d.settings ?? {}) },
-  };
+  });
 }
 
 interface Store {

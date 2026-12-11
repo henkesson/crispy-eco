@@ -27,6 +27,13 @@ describe('categorize', () => {
     expect(categorize('CSN', 3000, DEFAULT_RULES)).toBe('other-income');
     expect(categorize('CSN', -1500, DEFAULT_RULES)).toBe('loans');
   });
+  it('puts tax payments in Taxes and refunds in income', () => {
+    expect(categorize('SKATTEVERKET KVARSKATT', -4200, DEFAULT_RULES)).toBe('taxes');
+    expect(categorize('BG 5050-1055 SKATTEVERKET', -1500, DEFAULT_RULES)).toBe('taxes');
+    expect(categorize('FORDONSSKATT TRANSPORTSTYRELSEN', -1360, DEFAULT_RULES)).toBe('taxes');
+    expect(categorize('SKATTEVERKET', 3800, DEFAULT_RULES)).toBe('other-income');
+    expect(categorize('TAXI STOCKHOLM', -300, DEFAULT_RULES)).toBe('transport');
+  });
   it('prefers savings over generic transfer', () => {
     expect(categorize('ÖVERFÖRING SPARKONTO', -3000, DEFAULT_RULES)).toBe('savings');
   });

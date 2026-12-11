@@ -69,4 +69,6 @@ export interface AppData {
   goals: Goal[];
   imports: ImportRecord[];
   settings: Settings;
+  /** Upgrade steps already applied to this saved data */
+  migrations?: string[];
 }

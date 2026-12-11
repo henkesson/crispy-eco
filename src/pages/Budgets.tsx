@@ -6,7 +6,7 @@ import { useStore } from '../lib/store';
 import { addMonths, monthKey, sum } from '../lib/util';
 
 /** Categories considered essential ("needs") for the 50/30/20 split. */
-const NEEDS = new Set(['housing', 'utilities', 'groceries', 'transport', 'car', 'insurance', 'loans', 'health', 'kids', 'fees']);
+const NEEDS = new Set(['housing', 'utilities', 'groceries', 'transport', 'car', 'insurance', 'loans', 'health', 'kids', 'fees', 'taxes']);
 
 export function Budgets() {
   const { data, fmt, setBudget } = useStore();
@@ -68,7 +68,7 @@ export function Budgets() {
             <thead><tr><th></th><th className="num">Amount</th><th className="num">Share of income</th><th className="num">Guideline</th><th></th></tr></thead>
             <tbody>
               {[
-                ['Needs (housing, food, transport, insurance…)', needs, 0.5, needs / typIncome <= 0.5],
+                ['Needs (housing, food, transport, insurance, taxes…)', needs, 0.5, needs / typIncome <= 0.5],
                 ['Wants (restaurants, shopping, fun…)', wants, 0.3, wants / typIncome <= 0.3],
                 ['Left to save', savingsLeft, 0.2, savingsLeft / typIncome >= 0.2],
               ].map(([label, v, g, ok]) => (
