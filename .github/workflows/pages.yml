@@ -1,9 +1,11 @@
 # Publishes the app to GitHub Pages. Only the app code is published — your data stays in your browser.
-# To enable: repo Settings → Pages → Source: "GitHub Actions".
+# Pages needs a public repo (or a paid GitHub plan for private repos).
+# To enable: repo Settings → Pages → Source: "GitHub Actions", then run this workflow from the Actions tab.
+# To deploy automatically on every push, add under `on:`
+#   push:
+#     branches: [main]
 name: Deploy to GitHub Pages
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

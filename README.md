@@ -57,6 +57,6 @@ src/pages/             one file per screen
 
 ### Hosting
 
-`.github/workflows/pages.yml` deploys the app to GitHub Pages on every push to `main`. To turn it on, go to the repo's **Settings → Pages → Source: GitHub Actions**. Only the app code is published. Your data still lives only in the browser you use.
+`.github/workflows/pages.yml` can deploy the app to GitHub Pages. It only runs when you start it by hand. GitHub Pages needs a **public** repo, or a paid plan for private repos. To use it, go to the repo's **Settings → Pages → Source: GitHub Actions**, then open **Actions → Deploy to GitHub Pages → Run workflow**. Only the app code is published. Your data still lives only in the browser you use.
 
 > ⚠️ Never commit your bank statements. `.gitignore` already excludes `*.csv`, `*.xlsx` and backup files.
