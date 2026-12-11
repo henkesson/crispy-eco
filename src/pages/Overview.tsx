@@ -76,6 +76,7 @@ export function Overview() {
           <div className="row" style={{ marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}>Top suggestions</h2>
             <span className="spacer" />
+            <button className="btn small" onClick={() => go('ask')}>✨ Ask Claude</button>
             <button className="btn small" onClick={() => go('insights')}>All insights →</button>
           </div>
           <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>

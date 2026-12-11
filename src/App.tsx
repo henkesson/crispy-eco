@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './lib/store';
+import { AskClaude } from './pages/AskClaude';
 import { Budgets } from './pages/Budgets';
 import { Business } from './pages/Business';
 import { Goals } from './pages/Goals';
@@ -18,6 +19,7 @@ const ROUTES = [
   { id: 'insights', label: 'Insights', icon: '💡', el: Insights },
   { id: 'goals', label: 'Savings goals', icon: '🏦', el: Goals },
   { id: 'business', label: 'Enskild firma', icon: '🏢', el: Business },
+  { id: 'ask', label: 'Ask Claude', icon: '✨', el: AskClaude },
   { id: 'import', label: 'Import', icon: '⬆️', el: Import },
   { id: 'settings', label: 'Settings', icon: '⚙️', el: Settings },
 ] as const;
@@ -48,7 +50,7 @@ export function App() {
             {r.id === 'transactions' && uncategorized > 0 && <span className="badge" style={{ marginLeft: 'auto' }} title="Uncategorized">{uncategorized}</span>}
           </a>
         ))}
-        <div className="privacy">🔒 Your data never leaves this browser. No accounts, no servers, no tracking.</div>
+        <div className="privacy">🔒 Your data stays in this browser unless you choose to share it. No accounts, no servers, no tracking.</div>
       </nav>
       <main className="main">{loaded ? <Page key={route.id} /> : <div className="muted">Loading…</div>}</main>
     </div>

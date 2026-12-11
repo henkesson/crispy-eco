@@ -2,7 +2,7 @@
 
 A private personal-finance app: import your bank statements, see where your money goes, set budgets, find subscriptions, and get concrete suggestions to improve.
 
-**Your data never leaves your browser.** No servers, no accounts, no tracking. Transactions are stored in your browser's IndexedDB; the only way data leaves is when you export a backup.
+**Your data stays in your browser.** No servers, no accounts, no tracking. Transactions are stored in your browser's IndexedDB. Data only leaves when you export a backup or paste a summary into Claude.
 
 ## Features
 
@@ -13,6 +13,7 @@ A private personal-finance app: import your bank statements, see where your mone
 - **Recurring payments.** Subscriptions and bills are detected automatically (weekly, monthly, quarterly or yearly), with yearly cost, next expected charge and **price-increase alerts**.
 - **Insights.** Savings-rate trend, categories growing year over year, spending spikes, small-purchase totals, what a 20% cut would save, emergency-buffer coverage, and more.
 - **Enskild firma.** Tag transactions that belong to your sole proprietorship with 🏢 (one at a time, in bulk, or with a rule). They keep their normal category. The Enskild firma page shows yearly costs and income, lets you note what each purchase was for, and exports a CSV for your bookkeeping.
+- **Ask Claude.** Builds a summary of your finances (totals and averages by default; individual transactions only if you tick the box). It copies the summary, opens claude.ai, and you paste it in to chat with your own Claude account.
 - **Savings goals.** Shows how much you need per month to reach each goal, and when you'll reach it at your current pace.
 - **Backup and export.** JSON backup/restore and CSV export.
 
