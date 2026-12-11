@@ -162,3 +162,7 @@ details summary { cursor: pointer; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 10; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: calc(100vw - 24px); flex-wrap: wrap; }
 .toast .btn { background: transparent; color: inherit; border-color: currentColor; }
 .toast .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.tag-toggle { border: 1px dashed var(--border); background: none; border-radius: 99px; padding: 2px 8px; cursor: pointer; font-size: 12px; opacity: .45; white-space: nowrap; }
+.tag-toggle:hover { opacity: 1; }
+.tag-toggle.on { opacity: 1; border-style: solid; border-color: var(--warning); background: var(--warning-bg); color: var(--warning); font-weight: 600; }

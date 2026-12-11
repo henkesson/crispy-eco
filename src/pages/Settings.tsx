@@ -29,8 +29,8 @@ export function Settings() {
   const exportCsv = () => {
     const name = (id: string) => data.categories.find((c) => c.id === id)?.name ?? id;
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const lines = ['date;account;description;category;amount;note', ...[...data.transactions].sort((a, b) => a.date.localeCompare(b.date)).map((t) =>
-      [t.date, esc(t.account), esc(t.description), esc(name(t.categoryId)), t.amount.toFixed(2).replace('.', ','), esc(t.note ?? '')].join(';'))];
+    const lines = ['date;account;description;category;amount;note;firma', ...[...data.transactions].sort((a, b) => a.date.localeCompare(b.date)).map((t) =>
+      [t.date, esc(t.account), esc(t.description), esc(name(t.categoryId)), t.amount.toFixed(2).replace('.', ','), esc(t.note ?? ''), t.tags?.includes('business') ? 'ja' : ''].join(';'))];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }));
     a.download = `crispy-eco-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -67,7 +67,7 @@ export function Settings() {
           <option value="">in & out</option><option value="out">money out</option><option value="in">money in</option>
         </select>
       </td>
-      <td><CategorySelect value={r.categoryId} onChange={(c) => store.updateRule(r.id, { categoryId: c })} /></td>
+      <td>{r.tag ? <span className="tag-toggle on">🏢 Tag as firma</span> : <CategorySelect value={r.categoryId} onChange={(c) => store.updateRule(r.id, { categoryId: c })} />}</td>
       <td className="num"><button className="btn small danger" onClick={() => store.deleteRule(r.id)}>✕</button></td>
     </tr>
   );

@@ -1,6 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { categorize, recategorizeAll } from './categorize';
+import { categorize, recategorizeAll, ruleMatches, withTag } from './categorize';
 import { DEFAULT_CATEGORIES, DEFAULT_RULES, DEFAULT_SETTINGS, UNCATEGORIZED } from './defaults';
 import { makeFormatter, type Fmt } from './format';
 import type { AppData, Budget, Category, Goal, ImportRecord, Rule, Settings, Transaction } from './types';
@@ -81,6 +81,7 @@ interface Store {
   removeImport: (id: string) => void;
   updateTransaction: (id: string, patch: Partial<Transaction>) => void;
   setCategoryFor: (ids: string[], categoryId: string) => void;
+  setTag: (ids: string[], tag: string, on: boolean) => void;
   addRule: (rule: Omit<Rule, 'id'>, applyToExisting: boolean) => void;
   updateRule: (id: string, patch: Partial<Rule>) => void;
   deleteRule: (id: string) => void;
@@ -127,9 +128,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const s = new Set(ids);
       update((d) => ({ ...d, transactions: d.transactions.map((t) => (s.has(t.id) ? { ...t, categoryId, manual: true } : t)) }));
     },
+    setTag: (ids, tag, on) => {
+      const s = new Set(ids);
+      update((d) => ({ ...d, transactions: d.transactions.map((t) => (s.has(t.id) ? withTag(t, tag, on) : t)) }));
+    },
     addRule: (rule, apply) => update((d) => {
-      const rules = [...d.rules, { ...rule, id: uid('r_') }];
-      return { ...d, rules, transactions: apply ? recategorizeAll(d.transactions, rules) : d.transactions };
+      const r = { ...rule, id: uid('r_') };
+      const rules = [...d.rules, r];
+      if (!apply) return { ...d, rules };
+      if (r.tag) {
+        // tag rules only add their tag to matching transactions
+        return { ...d, rules, transactions: d.transactions.map((t) => (ruleMatches(r, t.description, t.amount) ? withTag(t, r.tag!, true) : t)) };
+      }
+      return { ...d, rules, transactions: recategorizeAll(d.transactions, rules) };
     }),
     updateRule: (id, patch) => update((d) => ({ ...d, rules: d.rules.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
     deleteRule: (id) => update((d) => ({ ...d, rules: d.rules.filter((r) => r.id !== id) })),

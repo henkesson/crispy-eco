@@ -20,6 +20,8 @@ export interface Transaction {
   /** True when the user picked the category by hand; rules never override it. */
   manual?: boolean;
   note?: string;
+  /** e.g. 'business' for expenses that belong to the sole proprietorship (enskild firma) */
+  tags?: string[];
   importId: string;
 }
 
@@ -31,6 +33,8 @@ export interface Rule {
   categoryId: string;
   /** Optional: only match money in (>0) or money out (<0) */
   direction?: 'in' | 'out';
+  /** When set, this is a tag rule: it adds this tag and does not change the category */
+  tag?: string;
 }
 
 export interface Budget {

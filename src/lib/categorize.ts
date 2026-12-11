@@ -49,8 +49,26 @@ export function ruleMatches(rule: Rule, description: string, amount: number): bo
  */
 export function categorize(description: string, amount: number, rules: Rule[]): string {
   const ranked = rankRules(rules);
-  for (const r of ranked) if (ruleMatches(r, description, amount)) return r.categoryId;
+  for (const r of ranked) if (!r.tag && ruleMatches(r, description, amount)) return r.categoryId;
   return UNCATEGORIZED;
+}
+
+/** Tags from every matching tag rule. */
+export function tagsFor(description: string, amount: number, rules: Rule[]): string[] {
+  const out = new Set<string>();
+  for (const r of rules) if (r.tag && ruleMatches(r, description, amount)) out.add(r.tag);
+  return [...out];
+}
+
+export function hasTag(t: Transaction, tag: string): boolean {
+  return !!t.tags?.includes(tag);
+}
+
+export function withTag(t: Transaction, tag: string, on: boolean): Transaction {
+  const has = hasTag(t, tag);
+  if (has === on) return t;
+  const tags = on ? [...(t.tags ?? []), tag] : (t.tags ?? []).filter((x) => x !== tag);
+  return { ...t, tags: tags.length ? tags : undefined };
 }
 
 let rankedCache: { rules: Rule[]; ranked: Rule[] } | null = null;

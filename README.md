@@ -12,6 +12,7 @@ A private personal-finance app: import your bank statements, see where your mone
 - **Budgets.** Monthly budgets per category, prefilled from your typical (median) spending. Shows progress, a pace warning, and how your typical month compares with the 50/30/20 guideline.
 - **Recurring payments.** Subscriptions and bills are detected automatically (weekly, monthly, quarterly or yearly), with yearly cost, next expected charge and **price-increase alerts**.
 - **Insights.** Savings-rate trend, categories growing year over year, spending spikes, small-purchase totals, what a 20% cut would save, emergency-buffer coverage, and more.
+- **Enskild firma.** Tag transactions that belong to your sole proprietorship with 🏢 (one at a time, in bulk, or with a rule). They keep their normal category. The Enskild firma page shows yearly costs and income, lets you note what each purchase was for, and exports a CSV for your bookkeeping.
 - **Savings goals.** Shows how much you need per month to reach each goal, and when you'll reach it at your current pace.
 - **Backup and export.** JSON backup/restore and CSV export.
 

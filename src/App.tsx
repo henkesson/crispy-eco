@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './lib/store';
 import { Budgets } from './pages/Budgets';
+import { Business } from './pages/Business';
 import { Goals } from './pages/Goals';
 import { Import } from './pages/Import';
 import { Insights } from './pages/Insights';
@@ -16,6 +17,7 @@ const ROUTES = [
   { id: 'recurring', label: 'Recurring', icon: '🔁', el: Recurring },
   { id: 'insights', label: 'Insights', icon: '💡', el: Insights },
   { id: 'goals', label: 'Savings goals', icon: '🏦', el: Goals },
+  { id: 'business', label: 'Enskild firma', icon: '🏢', el: Business },
   { id: 'import', label: 'Import', icon: '⬆️', el: Import },
   { id: 'settings', label: 'Settings', icon: '⚙️', el: Settings },
 ] as const;

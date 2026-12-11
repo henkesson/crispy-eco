@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { categorize } from './categorize';
+import { categorize, tagsFor } from './categorize';
 import type { Rule, Transaction } from './types';
 import { round2, uid } from './util';
 
@@ -287,6 +287,8 @@ export function mergeTransactions(
       categoryId: categorize(r.description, r.amount, opts.rules),
       importId: opts.importId,
     });
+    const tags = tagsFor(r.description, r.amount, opts.rules);
+    if (tags.length) added[added.length - 1].tags = tags;
   }
   return { added, skipped };
 }

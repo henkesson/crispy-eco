@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CategoryChip, CategorySelect } from '../components/ui';
-import { merchantKey, ruleMatches } from '../lib/categorize';
-import { UNCATEGORIZED } from '../lib/defaults';
+import { hasTag, merchantKey, ruleMatches } from '../lib/categorize';
+import { BUSINESS_TAG, UNCATEGORIZED } from '../lib/defaults';
 import { useStore } from '../lib/store';
 import type { Transaction } from '../lib/types';
 import { monthKey, sum } from '../lib/util';
@@ -24,10 +24,11 @@ export function suggestPattern(description: string): string {
   return words[0] ?? description.toLowerCase();
 }
 
-interface Pending { tx: Transaction; categoryId: string; pattern: string }
+/** Either a category change (categoryId) or a business tag (tag) waiting for "make it a rule?" */
+interface Pending { tx: Transaction; categoryId?: string; tag?: string; pattern: string }
 
 export function Transactions() {
-  const { data, fmt, setCategoryFor, addRule, updateTransaction } = useStore();
+  const { data, fmt, setCategoryFor, setTag, addRule, updateTransaction } = useStore();
   const p = readParams();
   const [q, setQ] = useState(p.get('q') ?? '');
   const [category, setCategory] = useState(p.get('category') ?? '');
@@ -35,6 +36,7 @@ export function Transactions() {
   const [to, setTo] = useState(p.get('to') ?? '');
   const [direction, setDirection] = useState<'' | 'in' | 'out'>('');
   const [account, setAccount] = useState('');
+  const [business, setBusiness] = useState<'' | 'yes' | 'no'>(p.get('business') === '1' ? 'yes' : '');
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'date', desc: true });
   const [limit, setLimit] = useState(200);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -44,6 +46,7 @@ export function Transactions() {
     const onHash = () => {
       const p = readParams();
       setQ(p.get('q') ?? ''); setCategory(p.get('category') ?? ''); setFrom(p.get('from') ?? ''); setTo(p.get('to') ?? '');
+      setBusiness(p.get('business') === '1' ? 'yes' : '');
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -60,6 +63,8 @@ export function Transactions() {
       if (direction === 'in' && t.amount <= 0) return false;
       if (direction === 'out' && t.amount >= 0) return false;
       if (account && t.account !== account) return false;
+      if (business === 'yes' && !hasTag(t, BUSINESS_TAG)) return false;
+      if (business === 'no' && hasTag(t, BUSINESS_TAG)) return false;
       if (needle) {
         const hay = (t.description + ' ' + (t.note ?? '')).toLowerCase();
         if (!hay.includes(needle) && !merchantKey(t.description).toLowerCase().includes(needle) && String(Math.abs(t.amount)) !== needle) return false;
@@ -71,7 +76,7 @@ export function Transactions() {
       const c = sort.key === 'amount' ? a.amount - b.amount : sort.key === 'description' ? a.description.localeCompare(b.description) : a.date.localeCompare(b.date);
       return c * dir;
     });
-  }, [data.transactions, q, category, from, to, direction, account, sort]);
+  }, [data.transactions, q, category, from, to, direction, account, business, sort]);
 
   const totalIn = sum(filtered.filter((t) => t.amount > 0).map((t) => t.amount));
   const totalOut = sum(filtered.filter((t) => t.amount < 0).map((t) => t.amount));
@@ -81,9 +86,16 @@ export function Transactions() {
     setPending({ tx, categoryId, pattern: suggestPattern(tx.description) });
   };
 
-  const similarCount = pending
-    ? data.transactions.filter((t) => t.id !== pending.tx.id && !t.manual && t.categoryId !== pending.categoryId && ruleMatches({ id: 'x', pattern: pending.pattern, matchType: 'contains', categoryId: '' }, t.description, t.amount)).length
-    : 0;
+  const onBusiness = (tx: Transaction) => {
+    const on = !hasTag(tx, BUSINESS_TAG);
+    setTag([tx.id], BUSINESS_TAG, on);
+    setPending(on ? { tx, tag: BUSINESS_TAG, pattern: suggestPattern(tx.description) } : null);
+  };
+
+  const probe = (t: Transaction) => !!pending && ruleMatches({ id: 'x', pattern: pending.pattern, matchType: 'contains', categoryId: '' }, t.description, t.amount);
+  const similarCount = !pending ? 0 : pending.tag
+    ? data.transactions.filter((t) => t.id !== pending.tx.id && !hasTag(t, pending.tag!) && probe(t)).length
+    : data.transactions.filter((t) => t.id !== pending.tx.id && !t.manual && t.categoryId !== pending.categoryId && probe(t)).length;
 
   const header = (key: SortKey, label: string, cls = '') => (
     <th className={`sortable ${cls}`} onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}>
@@ -120,8 +132,13 @@ export function Transactions() {
         )}
         <label className="row small muted">From <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="row small muted">To <input type="month" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        {(q || category || from || to || direction || account) && (
-          <button className="btn small" onClick={() => { setQ(''); setCategory(''); setFrom(''); setTo(''); setDirection(''); setAccount(''); location.hash = '#/transactions'; }}>Clear</button>
+        <select value={business} onChange={(e) => setBusiness(e.target.value as '' | 'yes' | 'no')} aria-label="Enskild firma">
+          <option value="">Private & firma</option>
+          <option value="yes">🏢 Firma only</option>
+          <option value="no">Private only</option>
+        </select>
+        {(q || category || from || to || direction || account || business) && (
+          <button className="btn small" onClick={() => { setQ(''); setCategory(''); setFrom(''); setTo(''); setDirection(''); setAccount(''); setBusiness(''); location.hash = '#/transactions'; }}>Clear</button>
         )}
         <button className="btn small" onClick={() => setCategory(UNCATEGORIZED)}>Show uncategorized</button>
       </div>
@@ -131,6 +148,8 @@ export function Transactions() {
           <b>{selected.size} selected</b>
           <span className="muted">Set category:</span>
           <CategorySelect value="" includeAll="Choose…" onChange={(c) => { if (c) { setCategoryFor([...selected], c); setSelected(new Set()); } }} />
+          <button className="btn small" onClick={() => { setTag([...selected], BUSINESS_TAG, true); setSelected(new Set()); }}>🏢 Tag as firma</button>
+          <button className="btn small" onClick={() => { setTag([...selected], BUSINESS_TAG, false); setSelected(new Set()); }}>Remove firma tag</button>
           <button className="btn small" onClick={() => setSelected(new Set())}>Deselect</button>
         </div>
       )}
@@ -146,6 +165,7 @@ export function Transactions() {
               {header('date', 'Date')}
               {header('description', 'Description')}
               <th>Category</th>
+              <th title="Enskild firma">Firma</th>
               {header('amount', 'Amount', 'num')}
             </tr>
           </thead>
@@ -172,6 +192,14 @@ export function Transactions() {
                   <CategorySelect value={t.categoryId} onChange={(c) => onCategory(t, c)} />
                   {t.manual && <span className="badge" title="Set by hand – rules won't change it" style={{ marginLeft: 6 }}>manual</span>}
                 </td>
+                <td>
+                  <button
+                    className={`tag-toggle ${hasTag(t, BUSINESS_TAG) ? 'on' : ''}`}
+                    onClick={() => onBusiness(t)}
+                    aria-pressed={hasTag(t, BUSINESS_TAG)}
+                    title={hasTag(t, BUSINESS_TAG) ? 'Firma — click to make private' : 'Tag as enskild firma'}
+                  >🏢 {hasTag(t, BUSINESS_TAG) ? 'Firma' : ''}</button>
+                </td>
                 <td className={`num ${t.amount > 0 ? 'pos' : ''}`}>{fmt.money2(t.amount)}</td>
               </tr>
             ))}
@@ -187,11 +215,13 @@ export function Transactions() {
 
       {pending && (
         <div className="toast" role="status">
-          <span>Categorized as <CategoryChip id={pending.categoryId} />. Remember for descriptions containing</span>
+          <span>{pending.tag ? <>Tagged as 🏢 firma. Always tag descriptions containing</> : <>Categorized as <CategoryChip id={pending.categoryId!} />. Remember for descriptions containing</>}</span>
           <input type="text" value={pending.pattern} onChange={(e) => setPending({ ...pending, pattern: e.target.value })} style={{ width: 170, color: 'var(--text)' }} />
           <span>?{similarCount > 0 && ` (${similarCount} more match)`}</span>
           <button className="btn primary small" onClick={() => {
-            addRule({ pattern: pending.pattern, matchType: 'contains', categoryId: pending.categoryId }, true);
+            addRule(pending.tag
+              ? { pattern: pending.pattern, matchType: 'contains', categoryId: '', tag: pending.tag, direction: pending.tx.amount < 0 ? 'out' : 'in' }
+              : { pattern: pending.pattern, matchType: 'contains', categoryId: pending.categoryId! }, true);
             setPending(null);
           }}>Create rule</button>
           <button className="btn small" onClick={() => setPending(null)}>Just this one</button>

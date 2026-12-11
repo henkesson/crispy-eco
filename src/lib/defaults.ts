@@ -2,6 +2,9 @@ import type { Category, Rule, Settings } from './types';
 
 export const UNCATEGORIZED = 'uncategorized';
 
+/** Tag for transactions that belong to the enskild firma (deductible business costs / business income) */
+export const BUSINESS_TAG = 'business';
+
 export const DEFAULT_SETTINGS: Settings = { currency: 'SEK', locale: 'sv-SE' };
 
 export const DEFAULT_CATEGORIES: Category[] = [
