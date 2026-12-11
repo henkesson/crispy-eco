@@ -16,14 +16,27 @@ A private personal-finance app: import your bank statements, see where your mone
 - **Savings goals.** Shows how much you need per month to reach each goal, and when you'll reach it at your current pace.
 - **Backup and export.** JSON backup/restore and CSV export.
 
-## Getting started
+## Getting started (Mac)
+
+**Once:** install [Node.js](https://nodejs.org) (LTS), then download the app in Terminal:
 
 ```bash
-npm install
-npm run dev
+git clone https://github.com/henkesson/crispy-eco.git
 ```
 
-Open the URL it prints (usually http://localhost:5173), go to **Import** and drop in your bank's CSV export. Click **Load demo data** to explore with three years of fake transactions first. Use **Settings → Delete all data** to clear it.
+**Every time:** in Finder, open the `crispy-eco` folder and double-click **Start Crispy Eco.command**. It:
+
+1. downloads the latest version and shows what's new,
+2. installs libraries only when an update needs them,
+3. starts the app and opens http://localhost:5173 in your browser.
+
+Keep the Terminal window open while you use the app, and close it to stop. If the app is already running, double-clicking just opens it again.
+
+> **First time only:** macOS may say the file "can't be opened". Right-click it → **Open** → **Open**. To start it from the Dock, drag the file there (onto the right-hand side, next to the bin).
+
+Go to **Import** and drop in your bank's CSV export. Click **Load demo data** to explore with three years of fake transactions first. Use **Settings → Delete all data** to clear it.
+
+Your data is saved in the browser for the address `localhost:5173`. That's why the app always uses that exact port, and why the same browser on the same Mac keeps your data between updates.
 
 ### Exporting from your bank
 
@@ -40,6 +53,7 @@ Most internet banks have an export button on the account's transaction list ("Ex
 ## Development
 
 ```bash
+npm run dev       # start with hot reload (what the start file runs)
 npm test          # unit tests (parsing, categorization, analytics)
 npm run build     # type-check + production build into dist/
 npm run preview   # serve the production build
