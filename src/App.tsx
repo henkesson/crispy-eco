@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react';
+import { useStore } from './lib/store';
+import { Budgets } from './pages/Budgets';
+import { Goals } from './pages/Goals';
+import { Import } from './pages/Import';
+import { Insights } from './pages/Insights';
+import { Overview } from './pages/Overview';
+import { Recurring } from './pages/Recurring';
+import { Settings } from './pages/Settings';
+import { Transactions } from './pages/Transactions';
+
+const ROUTES = [
+  { id: 'overview', label: 'Overview', icon: '📊', el: Overview },
+  { id: 'transactions', label: 'Transactions', icon: '🧾', el: Transactions },
+  { id: 'budgets', label: 'Budgets', icon: '🎯', el: Budgets },
+  { id: 'recurring', label: 'Recurring', icon: '🔁', el: Recurring },
+  { id: 'insights', label: 'Insights', icon: '💡', el: Insights },
+  { id: 'goals', label: 'Savings goals', icon: '🏦', el: Goals },
+  { id: 'import', label: 'Import', icon: '⬆️', el: Import },
+  { id: 'settings', label: 'Settings', icon: '⚙️', el: Settings },
+] as const;
+
+function currentRoute() {
+  const id = location.hash.replace(/^#\/?/, '').split('?')[0];
+  return ROUTES.find((r) => r.id === id) ?? ROUTES[0];
+}
+
+export function App() {
+  const { loaded, data } = useStore();
+  const [route, setRoute] = useState(currentRoute);
+  useEffect(() => {
+    const on = () => { setRoute(currentRoute()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const uncategorized = data.transactions.filter((t) => t.categoryId === 'uncategorized').length;
+  const Page = route.el;
+
+  return (
+    <div className="layout">
+      <nav className="sidebar" aria-label="Main">
+        <div className="brand">🥨 <div>Crispy Eco<small>private finances</small></div></div>
+        {ROUTES.map((r) => (
+          <a key={r.id} href={`#/${r.id}`} className={`nav-item ${r.id === route.id ? 'active' : ''}`}>
+            <span aria-hidden>{r.icon}</span>{r.label}
+            {r.id === 'transactions' && uncategorized > 0 && <span className="badge" style={{ marginLeft: 'auto' }} title="Uncategorized">{uncategorized}</span>}
+          </a>
+        ))}
+        <div className="privacy">🔒 Your data never leaves this browser. No accounts, no servers, no tracking.</div>
+      </nav>
+      <main className="main">{loaded ? <Page key={route.id} /> : <div className="muted">Loading…</div>}</main>
+    </div>
+  );
+}

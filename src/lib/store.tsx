@@ -1,0 +1,139 @@
+import { get, set } from 'idb-keyval';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { recategorizeAll } from './categorize';
+import { DEFAULT_CATEGORIES, DEFAULT_RULES, DEFAULT_SETTINGS, UNCATEGORIZED } from './defaults';
+import { makeFormatter, type Fmt } from './format';
+import type { AppData, Budget, Category, Goal, ImportRecord, Rule, Settings, Transaction } from './types';
+import { uid } from './util';
+
+const KEY = 'crispy-eco:data:v1';
+
+export function emptyData(): AppData {
+  return {
+    version: 1,
+    transactions: [],
+    categories: DEFAULT_CATEGORIES,
+    rules: DEFAULT_RULES,
+    budgets: [],
+    goals: [],
+    imports: [],
+    settings: DEFAULT_SETTINGS,
+  };
+}
+
+/** Validate and fill gaps in a loaded/imported backup. */
+export function normalizeData(raw: unknown): AppData {
+  const d = raw as Partial<AppData>;
+  if (!d || typeof d !== 'object' || !Array.isArray(d.transactions)) throw new Error('Not a Crispy Eco backup file');
+  const base = emptyData();
+  const categories = Array.isArray(d.categories) && d.categories.length ? d.categories : base.categories;
+  if (!categories.some((c) => c.id === UNCATEGORIZED)) categories.push(base.categories.find((c) => c.id === UNCATEGORIZED)!);
+  return {
+    version: 1,
+    transactions: d.transactions,
+    categories,
+    rules: Array.isArray(d.rules) ? d.rules : base.rules,
+    budgets: Array.isArray(d.budgets) ? d.budgets : [],
+    goals: Array.isArray(d.goals) ? d.goals : [],
+    imports: Array.isArray(d.imports) ? d.imports : [],
+    settings: { ...base.settings, ...(d.settings ?? {}) },
+  };
+}
+
+interface Store {
+  data: AppData;
+  loaded: boolean;
+  fmt: Fmt;
+  addImport: (rec: ImportRecord, txs: Transaction[]) => void;
+  removeImport: (id: string) => void;
+  updateTransaction: (id: string, patch: Partial<Transaction>) => void;
+  setCategoryFor: (ids: string[], categoryId: string) => void;
+  addRule: (rule: Omit<Rule, 'id'>, applyToExisting: boolean) => void;
+  updateRule: (id: string, patch: Partial<Rule>) => void;
+  deleteRule: (id: string) => void;
+  reapplyRules: () => number;
+  upsertCategory: (c: Category) => void;
+  deleteCategory: (id: string) => void;
+  setBudget: (b: Budget) => void;
+  upsertGoal: (g: Goal) => void;
+  deleteGoal: (id: string) => void;
+  setSettings: (s: Partial<Settings>) => void;
+  replaceAll: (d: AppData) => void;
+  resetAll: () => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<AppData>(emptyData);
+  const [loaded, setLoaded] = useState(false);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+
+  useEffect(() => {
+    get(KEY)
+      .then((d) => { if (d) setData(normalizeData(d)); })
+      .catch((e) => console.error('Could not load saved data', e))
+      .finally(() => setLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (loaded) set(KEY, data).catch((e) => console.error('Could not save data', e));
+  }, [data, loaded]);
+
+  const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
+
+  const store = useMemo<Store>(() => ({
+    data,
+    loaded,
+    fmt: makeFormatter(data.settings),
+    addImport: (rec, txs) => update((d) => ({ ...d, imports: [...d.imports, rec], transactions: [...d.transactions, ...txs] })),
+    removeImport: (id) => update((d) => ({ ...d, imports: d.imports.filter((i) => i.id !== id), transactions: d.transactions.filter((t) => t.importId !== id) })),
+    updateTransaction: (id, patch) => update((d) => ({ ...d, transactions: d.transactions.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+    setCategoryFor: (ids, categoryId) => {
+      const s = new Set(ids);
+      update((d) => ({ ...d, transactions: d.transactions.map((t) => (s.has(t.id) ? { ...t, categoryId, manual: true } : t)) }));
+    },
+    addRule: (rule, apply) => update((d) => {
+      const rules = [...d.rules, { ...rule, id: uid('r_') }];
+      return { ...d, rules, transactions: apply ? recategorizeAll(d.transactions, rules) : d.transactions };
+    }),
+    updateRule: (id, patch) => update((d) => ({ ...d, rules: d.rules.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+    deleteRule: (id) => update((d) => ({ ...d, rules: d.rules.filter((r) => r.id !== id) })),
+    reapplyRules: () => {
+      const d = dataRef.current;
+      const next = recategorizeAll(d.transactions, d.rules);
+      const changed = next.filter((t, i) => t !== d.transactions[i]).length;
+      update((x) => ({ ...x, transactions: recategorizeAll(x.transactions, x.rules) }));
+      return changed;
+    },
+    upsertCategory: (c) => update((d) => ({
+      ...d,
+      categories: d.categories.some((x) => x.id === c.id) ? d.categories.map((x) => (x.id === c.id ? c : x)) : [...d.categories, c],
+    })),
+    deleteCategory: (id) => update((d) => id === UNCATEGORIZED ? d : ({
+      ...d,
+      categories: d.categories.filter((c) => c.id !== id),
+      rules: d.rules.filter((r) => r.categoryId !== id),
+      budgets: d.budgets.filter((b) => b.categoryId !== id),
+      transactions: d.transactions.map((t) => (t.categoryId === id ? { ...t, categoryId: UNCATEGORIZED, manual: false } : t)),
+    })),
+    setBudget: (b) => update((d) => ({
+      ...d,
+      budgets: b.monthly > 0 ? [...d.budgets.filter((x) => x.categoryId !== b.categoryId), b] : d.budgets.filter((x) => x.categoryId !== b.categoryId),
+    })),
+    upsertGoal: (g) => update((d) => ({ ...d, goals: d.goals.some((x) => x.id === g.id) ? d.goals.map((x) => (x.id === g.id ? g : x)) : [...d.goals, g] })),
+    deleteGoal: (id) => update((d) => ({ ...d, goals: d.goals.filter((g) => g.id !== id) })),
+    setSettings: (s) => update((d) => ({ ...d, settings: { ...d.settings, ...s } })),
+    replaceAll: (d) => setData(d),
+    resetAll: () => setData(emptyData()),
+  }), [data, loaded, update]);
+
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore outside provider');
+  return s;
+}

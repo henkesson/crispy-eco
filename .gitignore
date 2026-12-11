@@ -1,0 +1,11 @@
+node_modules
+dist
+*.tsbuildinfo
+# Never commit real bank data
+*.csv
+*.xlsx
+*.xls
+data/
+backups/
+crispy-eco-backup*.json
+.env*

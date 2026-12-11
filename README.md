@@ -1,0 +1,62 @@
+# Crispy Eco 🥨
+
+A private personal-finance app: import your bank statements, see where your money goes, set budgets, find subscriptions, and get concrete suggestions to improve.
+
+**Your data never leaves your browser.** No servers, no accounts, no tracking. Transactions are stored in your browser's IndexedDB; the only way data leaves is when you export a backup.
+
+## Features
+
+- **Import CSV bank statements.** Delimiters, decimal commas, date formats, preamble lines and column names (Swedish and English) are detected automatically, and you can adjust the mapping before importing. Handles a signed amount column or separate in/out columns, plus an optional balance column. You can re-import overlapping statements: duplicates are skipped, but genuine identical purchases on the same day are kept.
+- **Auto-categorization.** About 200 built-in rules for common Swedish and international merchants (ICA, Coop, Willys, SL, Spotify, Vattenfall…). They are accent-insensitive, so `HEMKOP` matches `hemköp`. When you recategorize a transaction, the app offers to create a rule so it is remembered next time.
+- **Overview.** Income vs spending per month, savings rate, money left over each month, account balance over time, spending by category and top merchants, for any period. All figures are compared with the previous period.
+- **Budgets.** Monthly budgets per category, prefilled from your typical (median) spending. Shows progress, a pace warning, and how your typical month compares with the 50/30/20 guideline.
+- **Recurring payments.** Subscriptions and bills are detected automatically (weekly, monthly, quarterly or yearly), with yearly cost, next expected charge and **price-increase alerts**.
+- **Insights.** Savings-rate trend, categories growing year over year, spending spikes, small-purchase totals, what a 20% cut would save, emergency-buffer coverage, and more.
+- **Savings goals.** Shows how much you need per month to reach each goal, and when you'll reach it at your current pace.
+- **Backup and export.** JSON backup/restore and CSV export.
+
+## Getting started
+
+```bash
+npm install
+npm run dev
+```
+
+Open the URL it prints (usually http://localhost:5173), go to **Import** and drop in your bank's CSV export. Click **Load demo data** to explore with three years of fake transactions first. Use **Settings → Delete all data** to clear it.
+
+### Exporting from your bank
+
+Most internet banks have an export button on the account's transaction list ("Exportera", "Ladda ner", "Export to Excel/CSV"). Pick the longest period available. If you only get an Excel file, open it and save it as CSV.
+
+### Tips for the best results
+
+1. Import everything, from all accounts. Give each account its own name in the import screen.
+2. Open **Transactions → Show uncategorized** and assign categories, accepting "Create rule" so it sticks.
+3. Mark moves between your own accounts as **Transfers** or **Savings & investments**, so they don't count as spending.
+4. Set budgets with the **Budget = typical spend** button, then lower them where you want to improve.
+5. Download a backup now and then (Settings). Clearing browser data deletes your history.
+
+## Development
+
+```bash
+npm test          # unit tests (parsing, categorization, analytics)
+npm run build     # type-check + production build into dist/
+npm run preview   # serve the production build
+```
+
+Stack: React + TypeScript + Vite, Recharts for charts, PapaParse for CSV and idb-keyval for storage.
+
+```
+src/lib/importer.ts    CSV parsing, column detection, de-duplication
+src/lib/categorize.ts  rule engine, merchant-name normalization
+src/lib/analytics.ts   monthly summaries, recurring detection, insights
+src/lib/defaults.ts    default categories and rules
+src/lib/store.tsx      app state persisted to IndexedDB
+src/pages/             one file per screen
+```
+
+### Hosting
+
+`.github/workflows/pages.yml` deploys the app to GitHub Pages on every push to `main`. To turn it on, go to the repo's **Settings → Pages → Source: GitHub Actions**. Only the app code is published. Your data still lives only in the browser you use.
+
+> ⚠️ Never commit your bank statements. `.gitignore` already excludes `*.csv`, `*.xlsx` and backup files.
