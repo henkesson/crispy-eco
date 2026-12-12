@@ -3,7 +3,7 @@
 # Runs when app code changes on main, or by hand from the Actions tab.
 #
 # One-time setup for in-app updates (see README → "Updates"):
-#   secret   TAURI_SIGNING_PRIVATE_KEY  - private key from `npx tauri signer generate`
+#   secret   TAURI_SIGNING_PRIVATE_KEY  - private key from `npx @tauri-apps/cli signer generate`
 #   variable TAURI_UPDATER_PUBKEY       - the matching public key
 # Without them the .dmg is still built, just without in-app update support.
 name: Build Mac app

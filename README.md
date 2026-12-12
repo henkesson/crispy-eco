@@ -30,9 +30,9 @@ Download **Crispy-Eco.dmg** from the repo's [latest release](https://github.com/
 
 Updates are signed, so the app only installs versions built by this repo's GitHub workflow. The signing key is created on your Mac and stored as a GitHub secret. It never goes into the code or a chat.
 
-1. In Terminal, in the `crispy-eco` folder, create the key pair (no password):
+1. In Terminal (any folder), create the key pair (no password):
    ```bash
-   npx tauri signer generate --ci -w ~/.tauri/crispy-eco.key
+   npx @tauri-apps/cli signer generate --ci -w ~/.tauri/crispy-eco.key
    ```
 2. Copy the **private** key:
    ```bash
