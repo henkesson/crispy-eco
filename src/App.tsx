@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { useStore } from './lib/store';
+import { appVersion } from './lib/updates';
 import { AskClaude } from './pages/AskClaude';
 import { Budgets } from './pages/Budgets';
 import { Business } from './pages/Business';
@@ -33,6 +34,8 @@ function currentRoute() {
 export function App() {
   const { loaded, data } = useStore();
   const [route, setRoute] = useState(currentRoute);
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => { appVersion().then(setVersion).catch(() => setVersion(null)); }, []);
   useEffect(() => {
     const on = () => { setRoute(currentRoute()); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);
@@ -44,7 +47,7 @@ export function App() {
   return (
     <div className="layout">
       <nav className="sidebar" aria-label="Main">
-        <div className="brand">🥨 <div>Crispy Eco<small>private finances</small></div></div>
+        <div className="brand">🥨 <div>Crispy Eco<small>private finances{version && <> · v{version}</>}</small></div></div>
         {ROUTES.map((r) => (
           <a key={r.id} href={`#/${r.id}`} className={`nav-item ${r.id === route.id ? 'active' : ''}`}>
             <span aria-hidden>{r.icon}</span>{r.label}
