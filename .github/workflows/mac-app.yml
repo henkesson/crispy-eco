@@ -1,5 +1,11 @@
-# Builds the Mac app (Crispy Eco.app in a .dmg) and publishes it as the "latest" release.
+# Builds the Mac app and publishes it as the "latest" release, together with the files
+# the app's built-in updater reads (latest.json + a signed .app.tar.gz).
 # Runs when app code changes on main, or by hand from the Actions tab.
+#
+# One-time setup for in-app updates (see README → "Updates"):
+#   secret   TAURI_SIGNING_PRIVATE_KEY  - private key from `npx tauri signer generate`
+#   variable TAURI_UPDATER_PUBKEY       - the matching public key
+# Without them the .dmg is still built, just without in-app update support.
 name: Build Mac app
 on:
   push:
@@ -18,12 +24,17 @@ permissions:
 concurrency:
   group: mac-app
   cancel-in-progress: true
+env:
+  VERSION: 0.2.${{ github.run_number }}
+  REPO_URL: https://github.com/${{ github.repository }}
 jobs:
   build:
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # for "what's new" notes
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,27 +47,82 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm test
-      # Universal = runs on both Apple Silicon and Intel Macs
-      - run: npx tauri build --target universal-apple-darwin
-      - name: Collect the .dmg
+
+      - name: Set version and updater config
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
         run: |
-          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg Crispy-Eco.dmg
-          ls -lh Crispy-Eco.dmg
+          node -e '
+            const fs = require("fs");
+            const p = "src-tauri/tauri.conf.json";
+            const c = JSON.parse(fs.readFileSync(p, "utf8"));
+            c.version = process.env.VERSION;
+            if (process.env.HAS_KEY === "true" && process.env.PUBKEY) {
+              c.bundle.createUpdaterArtifacts = true;
+              c.plugins.updater.pubkey = process.env.PUBKEY.trim();
+              console.log("In-app updates: ON");
+            } else {
+              console.log("In-app updates: OFF (signing key not set up yet)");
+            }
+            fs.writeFileSync(p, JSON.stringify(c, null, 2));
+          '
+          echo "Version $VERSION"
+
+      # Universal = runs on both Apple Silicon and Intel Macs
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --target universal-apple-darwin
+
+      - name: Collect files
+        run: |
+          B=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir out
+          cp "$B"/dmg/*.dmg out/Crispy-Eco.dmg
+          if [ -f "$B/macos/Crispy Eco.app.tar.gz.sig" ]; then
+            cp "$B/macos/Crispy Eco.app.tar.gz" out/Crispy-Eco.app.tar.gz
+            # what's new: commit titles since the previous release
+            PREV=$(gh api "repos/${{ github.repository }}/releases/tags/latest" --jq .target_commitish 2>/dev/null || true)
+            if [ -n "$PREV" ] && git cat-file -e "$PREV" 2>/dev/null; then
+              git log --no-merges --format='• %s' "$PREV..HEAD" | head -15 > notes.txt
+            fi
+            [ -s notes.txt ] || git log -1 --format='• %s' > notes.txt
+            SIG=$(cat "$B/macos/Crispy Eco.app.tar.gz.sig") \
+            URL="$REPO_URL/releases/download/latest/Crispy-Eco.app.tar.gz" \
+            node -e '
+              const fs = require("fs");
+              const entry = { signature: process.env.SIG, url: process.env.URL };
+              fs.writeFileSync("out/latest.json", JSON.stringify({
+                version: process.env.VERSION,
+                notes: fs.readFileSync("notes.txt", "utf8").trim(),
+                pub_date: new Date().toISOString(),
+                platforms: { "darwin-aarch64": entry, "darwin-x86_64": entry },
+              }, null, 2));
+            '
+            cat out/latest.json
+          fi
+          ls -lh out
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - uses: actions/upload-artifact@v4
         with:
-          name: Crispy-Eco-mac
-          path: Crispy-Eco.dmg
+          name: Crispy-Eco-mac-${{ env.VERSION }}
+          path: out/Crispy-Eco.dmg
           retention-days: 30
+
       - name: Publish as the "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Crispy-Eco.dmg \
+          gh release create latest out/* \
             --target "$GITHUB_SHA" \
-            --title "Crispy Eco for Mac (latest)" \
+            --title "Crispy Eco for Mac $VERSION" \
             --notes "Built from commit ${GITHUB_SHA::7} on $(date -u +%F).
 
-          **Install:** open Crispy-Eco.dmg and drag Crispy Eco to Applications.
-          **First launch:** macOS blocks apps that aren't from the App Store or a paid Apple developer. Right-click the app → Open → Open. On macOS 15 or later, if there's no Open button: System Settings → Privacy & Security → scroll down → Open Anyway.
-          **Update:** download the new .dmg and replace the app. Your data stays (it lives in ~/Library/Application Support/com.henkesson.crispyeco)."
+          **Already installed?** The app updates itself: look for the green banner, or Settings → Check for updates.
+          **New install:** open Crispy-Eco.dmg and drag Crispy Eco to Applications. First launch: right-click the app → Open → Open (on macOS 15+: System Settings → Privacy & Security → Open Anyway).
+          Your data lives in ~/Library/Application Support/com.henkesson.crispyeco and is never touched by updates."

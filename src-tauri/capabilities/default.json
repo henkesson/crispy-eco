@@ -2,18 +2,39 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "What the Crispy Eco window may do",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "dialog:allow-save",
     "clipboard-manager:allow-write-text",
+    "updater:default",
+    "process:allow-restart",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://claude.ai/*" }, { "url": "https://github.com/henkesson/crispy-eco/*" }, { "url": "https://nodejs.org/*" }]
+      "allow": [
+        {
+          "url": "https://claude.ai/*"
+        },
+        {
+          "url": "https://github.com/henkesson/crispy-eco/*"
+        },
+        {
+          "url": "https://nodejs.org/*"
+        }
+      ]
     },
     {
       "identifier": "opener:allow-open-path",
-      "allow": [{ "path": "$APPDATA" }, { "path": "$APPDATA/**" }]
+      "allow": [
+        {
+          "path": "$APPDATA"
+        },
+        {
+          "path": "$APPDATA/**"
+        }
+      ]
     }
   ]
 }

@@ -166,3 +166,5 @@ details summary { cursor: pointer; }
 .tag-toggle { border: 1px dashed var(--border); background: none; border-radius: 99px; padding: 2px 8px; cursor: pointer; font-size: 12px; opacity: .45; white-space: nowrap; }
 .tag-toggle:hover { opacity: 1; }
 .tag-toggle.on { opacity: 1; border-style: solid; border-color: var(--warning); background: var(--warning-bg); color: var(--warning); font-weight: 600; }
+.update-banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 18px; border-radius: var(--radius); background: var(--good-bg); border: 1px solid var(--good); }
+.update-banner details summary { color: var(--text-2); }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { UpdateBanner } from './components/UpdateBanner';
 import { useStore } from './lib/store';
 import { AskClaude } from './pages/AskClaude';
 import { Budgets } from './pages/Budgets';
@@ -52,7 +53,10 @@ export function App() {
         ))}
         <div className="privacy">🔒 Your data stays in this browser unless you choose to share it. No accounts, no servers, no tracking.</div>
       </nav>
-      <main className="main">{loaded ? <Page key={route.id} /> : <div className="muted">Loading…</div>}</main>
+      <main className="main">
+        <UpdateBanner />
+        {loaded ? <Page key={route.id} /> : <div className="muted">Loading…</div>}
+      </main>
     </div>
   );
 }

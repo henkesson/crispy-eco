@@ -24,7 +24,29 @@ Download **Crispy-Eco.dmg** from the repo's [latest release](https://github.com/
 - **First launch:** the app isn't signed with a paid Apple developer certificate, so macOS asks first. Right-click the app → **Open** → **Open**. On macOS 15 or later, if there's no Open button, go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once per version.
 - **Your data** is saved as a file in `~/Library/Application Support/com.henkesson.crispyeco/data.json`, with daily snapshots of the last 14 days next to it. Time Machine backs it up. **Settings → Show in Finder** opens the folder.
 - **Coming from the browser version:** in the browser version, go to Settings → **Download backup**. Then in the app, go to Settings → **Restore backup**.
-- **Updating:** download the new `.dmg` and replace the app in Applications. Your data isn't touched.
+- **Updating:** the app checks for new versions when it starts, and every 6 hours while it's open. When one is available, a green banner appears; click **Install and restart**. You can also go to **Settings → Check for updates**. Updates never touch your data.
+
+### One-time setup: in-app updates
+
+Updates are signed, so the app only installs versions built by this repo's GitHub workflow. The signing key is created on your Mac and stored as a GitHub secret. It never goes into the code or a chat.
+
+1. In Terminal, in the `crispy-eco` folder, create the key pair (no password):
+   ```bash
+   npx tauri signer generate --ci -w ~/.tauri/crispy-eco.key
+   ```
+2. Copy the **private** key:
+   ```bash
+   pbcopy < ~/.tauri/crispy-eco.key
+   ```
+   On GitHub, open the repo's **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Name it `TAURI_SIGNING_PRIVATE_KEY` and paste the key as its value.
+3. Copy the **public** key:
+   ```bash
+   pbcopy < ~/.tauri/crispy-eco.key.pub
+   ```
+   On the same page, open the **Variables** tab → **New repository variable**. Name it `TAURI_UPDATER_PUBKEY` and paste the key as its value.
+4. Run the build: **Actions → Build Mac app → Run workflow**. Install that version's `.dmg` by hand one last time. Every version after it updates itself.
+
+Keep `~/.tauri/crispy-eco.key` (Time Machine is enough). If it's ever lost, generate a new pair, update both GitHub entries, and reinstall the app by hand once.
 
 ## Running in the browser (for development)
 

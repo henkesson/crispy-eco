@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dataFolder, isNative, saveTextFile, showDataFolder } from '../lib/platform';
+import { appVersion, checkForUpdate, type AvailableUpdate } from '../lib/updates';
 import { CategorySelect } from '../components/ui';
 import { normalizeData, useStore } from '../lib/store';
 import type { Category, CategoryKind } from '../lib/types';
@@ -18,6 +19,20 @@ export function Settings() {
   const [msg, setMsg] = useState('');
   const [folder, setFolder] = useState<string | null>(null);
   useEffect(() => { dataFolder().then(setFolder).catch(() => setFolder(null)); }, []);
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => { appVersion().then(setVersion).catch(() => setVersion(null)); }, []);
+  const [updateMsg, setUpdateMsg] = useState('');
+  const [update, setUpdate] = useState<AvailableUpdate | null>(null);
+  const checkUpdates = async () => {
+    setUpdateMsg('Checking…');
+    try {
+      const u = await checkForUpdate();
+      setUpdate(u);
+      setUpdateMsg(u ? `Version ${u.version} is available.` : 'You have the latest version.');
+    } catch (e) {
+      setUpdateMsg(`Couldn't check for updates (${e}). Are you online?`);
+    }
+  };
   const counts = new Map<string, number>();
   for (const t of data.transactions) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
 
@@ -88,6 +103,20 @@ export function Settings() {
           </select>
         </label>
       </div>
+
+      {isNative && (
+        <div className="card row">
+          <div>
+            <h2 style={{ margin: 0 }}>Crispy Eco {version ?? ''}</h2>
+            <div className="muted small">Checks for updates automatically when it starts.</div>
+          </div>
+          <span className="spacer" />
+          {updateMsg && <span className="small">{updateMsg}</span>}
+          {update
+            ? <button className="btn primary" onClick={() => { setUpdateMsg('Downloading…'); update.install((p) => setUpdateMsg(p === null ? 'Downloading…' : `Downloading… ${p}%`)).catch((e) => setUpdateMsg(`Update failed: ${e}`)); }}>Install and restart</button>
+            : <button className="btn" onClick={checkUpdates}>Check for updates</button>}
+        </div>
+      )}
 
       <div className="card">
         <h2>Backup & privacy</h2>
