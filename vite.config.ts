@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: './',
   plugins: [react()],
-  server: { port: 5173, strictPort: true, open: true },
+  // open a browser tab for `npm run dev`, but not when Tauri runs the dev server for the app window
+  server: { port: 5173, strictPort: true, open: !process.env.TAURI_ENV_PLATFORM },
   preview: { port: 4173, strictPort: true },
 });

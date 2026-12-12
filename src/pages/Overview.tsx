@@ -35,6 +35,7 @@ export function Overview() {
         <p>Import your bank statement (CSV) to see where your money goes, set budgets, find subscriptions and get suggestions to improve.</p>
         <p>Everything stays in this browser — nothing is uploaded anywhere.</p>
         <p><button className="btn primary" onClick={() => go('import')}>Import a bank statement</button></p>
+        <p className="small">Already used Crispy Eco in the browser? In the browser version go to Settings → <b>Download backup</b>, then here go to <a href="#/settings">Settings</a> → <b>Restore backup</b>.</p>
       </Empty>
     );
   }

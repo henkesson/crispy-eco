@@ -17,7 +17,16 @@ A private personal-finance app: import your bank statements, see where your mone
 - **Savings goals.** Shows how much you need per month to reach each goal, and when you'll reach it at your current pace.
 - **Backup and export.** JSON backup/restore and CSV export.
 
-## Getting started (Mac)
+## Mac app
+
+Download **Crispy-Eco.dmg** from the repo's [latest release](https://github.com/henkesson/crispy-eco/releases/tag/latest), open it and drag **Crispy Eco** into Applications. GitHub builds a new version whenever the app code changes.
+
+- **First launch:** the app isn't signed with a paid Apple developer certificate, so macOS asks first. Right-click the app → **Open** → **Open**. On macOS 15 or later, if there's no Open button, go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once per version.
+- **Your data** is saved as a file in `~/Library/Application Support/com.henkesson.crispyeco/data.json`, with daily snapshots of the last 14 days next to it. Time Machine backs it up. **Settings → Show in Finder** opens the folder.
+- **Coming from the browser version:** in the browser version, go to Settings → **Download backup**. Then in the app, go to Settings → **Restore backup**.
+- **Updating:** download the new `.dmg` and replace the app in Applications. Your data isn't touched.
+
+## Running in the browser (for development)
 
 **Once:** install [Node.js](https://nodejs.org) (LTS), then download the app in Terminal:
 
@@ -60,14 +69,15 @@ npm run build     # type-check + production build into dist/
 npm run preview   # serve the production build
 ```
 
-Stack: React + TypeScript + Vite, Recharts for charts, PapaParse for CSV and idb-keyval for storage.
+Stack: React + TypeScript + Vite, Recharts for charts and PapaParse for CSV. In the browser, data is stored with idb-keyval. The Mac app is a [Tauri](https://tauri.app) shell (`src-tauri/`) that stores data in a JSON file; `src/lib/platform.ts` holds the few browser/app differences. `npm run app:dev` runs the app window locally (needs Rust); `.github/workflows/mac-app.yml` builds the `.dmg`.
 
 ```
 src/lib/importer.ts    CSV parsing, column detection, de-duplication
 src/lib/categorize.ts  rule engine, merchant-name normalization
 src/lib/analytics.ts   monthly summaries, recurring detection, insights
 src/lib/defaults.ts    default categories and rules
-src/lib/store.tsx      app state persisted to IndexedDB
+src/lib/store.tsx      app state (saved via src/lib/platform.ts)
+src-tauri/             native Mac app shell (Rust)
 src/pages/             one file per screen
 ```
 

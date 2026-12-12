@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { dataFolder, isNative, saveTextFile, showDataFolder } from '../lib/platform';
 import { CategorySelect } from '../components/ui';
 import { normalizeData, useStore } from '../lib/store';
 import type { Category, CategoryKind } from '../lib/types';
@@ -15,26 +16,21 @@ export function Settings() {
   const [newRule, setNewRule] = useState({ pattern: '', categoryId: 'groceries', matchType: 'contains' as 'contains' | 'regex' });
   const [newCat, setNewCat] = useState<{ name: string; kind: CategoryKind; color: string }>({ name: '', kind: 'expense', color: '#257de0' });
   const [msg, setMsg] = useState('');
+  const [folder, setFolder] = useState<string | null>(null);
+  useEffect(() => { dataFolder().then(setFolder).catch(() => setFolder(null)); }, []);
   const counts = new Map<string, number>();
   for (const t of data.transactions) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
 
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `crispy-eco-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveTextFile(`crispy-eco-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1), 'json')
+      .then((ok) => ok && setMsg('Backup saved.'));
   };
   const exportCsv = () => {
     const name = (id: string) => data.categories.find((c) => c.id === id)?.name ?? id;
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
     const lines = ['date;account;description;category;amount;note;firma', ...[...data.transactions].sort((a, b) => a.date.localeCompare(b.date)).map((t) =>
       [t.date, esc(t.account), esc(t.description), esc(name(t.categoryId)), t.amount.toFixed(2).replace('.', ','), esc(t.note ?? ''), t.tags?.includes('business') ? 'ja' : ''].join(';'))];
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }));
-    a.download = `crispy-eco-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+    saveTextFile(`crispy-eco-transactions-${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + lines.join('\n'), 'csv');
   };
   const importBackup = async (f: File | undefined) => {
     if (!f) return;
@@ -95,7 +91,14 @@ export function Settings() {
 
       <div className="card">
         <h2>Backup & privacy</h2>
-        <p className="muted small">Your data lives only in this browser (IndexedDB). Clearing site data or switching browser/computer loses it — export a backup now and then, and keep it somewhere private (it contains your full transaction history).</p>
+        {isNative ? (
+          <p className="muted small">
+            Your data is saved as a file on this Mac{folder && <> in <code>{folder}</code></>}, with a daily snapshot of the last 14 days in its "snapshots" folder. Time Machine backs it up too.{' '}
+            <button className="btn small" onClick={() => showDataFolder()}>Show in Finder</button>
+          </p>
+        ) : (
+          <p className="muted small">Your data lives only in this browser (IndexedDB). Clearing site data or switching browser/computer loses it — export a backup now and then, and keep it somewhere private (it contains your full transaction history).</p>
+        )}
         <div className="row">
           <button className="btn" onClick={exportBackup}>Download backup (.json)</button>
           <label className="btn">Restore backup…<input type="file" accept=".json,application/json" hidden onChange={(e) => importBackup(e.target.files?.[0])} /></label>

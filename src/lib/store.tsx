@@ -1,12 +1,10 @@
-import { get, set } from 'idb-keyval';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { categorize, recategorizeAll, ruleMatches, withTag } from './categorize';
 import { DEFAULT_CATEGORIES, DEFAULT_RULES, DEFAULT_SETTINGS, UNCATEGORIZED } from './defaults';
 import { makeFormatter, type Fmt } from './format';
+import { loadData, saveData } from './platform';
 import type { AppData, Budget, Category, Goal, ImportRecord, Rule, Settings, Transaction } from './types';
 import { uid } from './util';
-
-const KEY = 'crispy-eco:data:v1';
 
 export function emptyData(): AppData {
   return {
@@ -105,14 +103,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   dataRef.current = data;
 
   useEffect(() => {
-    get(KEY)
+    loadData()
       .then((d) => { if (d) setData(normalizeData(d)); })
       .catch((e) => console.error('Could not load saved data', e))
       .finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => {
-    if (loaded) set(KEY, data).catch((e) => console.error('Could not save data', e));
+    if (loaded) saveData(data).catch((e) => { console.error('Could not save data', e); alert('Could not save your data: ' + e); });
   }, [data, loaded]);
 
   const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);

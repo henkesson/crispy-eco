@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Empty, go } from '../components/ui';
 import { useStore } from '../lib/store';
+import { copyText, isNative, openExternal } from '../lib/platform';
 import { buildFinanceSummary, DEFAULT_SUMMARY_OPTIONS, SUGGESTED_QUESTIONS, type SummaryOptions } from '../lib/summary';
 
 const CLAUDE_URL = 'https://claude.ai/new';
@@ -19,10 +20,16 @@ export function AskClaude() {
   const kb = new Blob([prompt]).size / 1024;
 
   const copyAndOpen = async () => {
-    // Open the tab first, synchronously, so popup blockers allow it.
+    if (isNative) {
+      // In the Mac app: copy first, then open claude.ai in the default browser.
+      try { await copyText(prompt); setStatus('copied'); } catch { setStatus('failed'); }
+      await openExternal(CLAUDE_URL);
+      return;
+    }
+    // In a browser: open the tab synchronously (popup blockers), then copy.
     const tab = window.open(CLAUDE_URL, '_blank');
     try {
-      await navigator.clipboard.writeText(prompt);
+      await copyText(prompt);
       setStatus('copied');
     } catch {
       setStatus('failed');

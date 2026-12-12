@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CategoryChip, go, Kpi } from '../components/ui';
 import { hasTag } from '../lib/categorize';
 import { BUSINESS_TAG } from '../lib/defaults';
+import { saveTextFile } from '../lib/platform';
 import { useStore } from '../lib/store';
 import { sum } from '../lib/util';
 
@@ -30,11 +31,7 @@ export function Business() {
       `;Summa kostnader;;${(-totalCosts).toFixed(2).replace('.', ',')};;`,
       `;Summa intäkter;;${totalIncome.toFixed(2).replace('.', ',')};;`,
     ];
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }));
-    a.download = `enskild-firma-${year}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveTextFile(`enskild-firma-${year}.csv`, '\uFEFF' + lines.join('\n'), 'csv');
   };
 
   if (!tagged.length) {
