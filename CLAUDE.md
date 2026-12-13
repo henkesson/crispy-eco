@@ -9,8 +9,9 @@ Private personal-finance app for one user in Sweden (SEK, Swedish banks, an ensk
 - Use plain, non-technical language with the user.
 
 ## Layout
-- `src/lib/importer.ts` CSV parsing and column detection, `categorize.ts` rules and tags, `analytics.ts` summaries/recurring/insights, `summary.ts` the Ask Claude export, `defaults.ts` categories and built-in rules.
-- `src/pages/*` one file per screen; routes are in `src/App.tsx`.
+- `src/lib/importer.ts` CSV parsing and column detection, `categorize.ts` rules and tags, `analytics.ts` summaries/recurring/insights, `summary.ts` the Ask Claude export, `advisor.ts` the monthly check-in, profile, action tracking and Claude project instructions, `defaults.ts` categories and built-in rules.
+- `src/pages/*` one file per screen; routes are in `src/App.tsx`. The Ask Claude tabs are in `src/pages/advisor/` (tab chosen with `#/ask?tab=checkin|ask|plan|profile|setup`).
+- The check-in asks Claude to end with a `- [ ]` checklist; `parseActions` reads that back. Keep the two in sync.
 - `src-tauri/src/lib.rs` native commands (load/save the data file with daily snapshots, write exports).
 
 ## Checking a change

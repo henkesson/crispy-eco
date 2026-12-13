@@ -50,6 +50,47 @@ export interface Goal {
   deadline?: string;
 }
 
+/** What the bank statement can't show: the user's situation and goals. All free text, all optional. */
+export interface Profile {
+  age?: string;
+  household?: string;
+  housing?: string;
+  work?: string;
+  goals?: string;
+  savings?: string;
+  debts?: string;
+  business?: string;
+  risk?: string;
+  other?: string;
+  /** Link to the user's Claude project, so "open Claude" goes straight there */
+  claudeUrl?: string;
+  updatedAt?: string;
+}
+
+/** Something the user decided to do, usually after a chat with Claude. */
+export type ActionTrack =
+  | { kind: 'category-cap'; categoryId: string; monthly: number }
+  | { kind: 'stop-merchant'; merchant: string };
+
+export interface Action {
+  id: string;
+  text: string;
+  /** YYYY-MM-DD */
+  createdAt: string;
+  status: 'open' | 'done' | 'dropped';
+  /** YYYY-MM-DD when marked done or dropped */
+  closedAt?: string;
+  /** Optional automatic follow-up from the transactions */
+  track?: ActionTrack;
+}
+
+export interface CheckIn {
+  /** The month that was reviewed, YYYY-MM */
+  month: string;
+  /** When the check-in was copied, YYYY-MM-DD */
+  date: string;
+}
+
 export interface ImportRecord {
   id: string;
   fileName: string;
@@ -73,6 +114,9 @@ export interface AppData {
   goals: Goal[];
   imports: ImportRecord[];
   settings: Settings;
+  profile?: Profile;
+  actions?: Action[];
+  checkins?: CheckIn[];
   /** Upgrade steps already applied to this saved data */
   migrations?: string[];
 }

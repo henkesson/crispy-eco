@@ -79,7 +79,7 @@ export function Import() {
         <p className="subtitle">Export transactions from your internet bank as CSV (in Swedish banks look for "Exportera" / "Ladda ner" → CSV/Excel-format) and drop the file here. Overlapping files are fine — duplicates are skipped.</p>
       </div>
 
-      {message && <div className={`notice ${message.tone}`}>{message.text} {message.tone === 'good' && <a href="#/overview">See overview →</a>}</div>}
+      {message && <div className={`notice ${message.tone}`}>{message.text} {message.tone === 'good' && <><a href="#/transactions">Fix categories →</a> · <a href="#/ask?tab=checkin">Monthly check-in →</a></>}</div>}
 
       {!file && (
         <>

@@ -13,7 +13,12 @@ A private personal-finance app: import your bank statements, see where your mone
 - **Recurring payments.** Subscriptions and bills are detected automatically (weekly, monthly, quarterly or yearly), with yearly cost, next expected charge and **price-increase alerts**.
 - **Insights.** Savings-rate trend, categories growing year over year, spending spikes, small-purchase totals, what a 20% cut would save, emergency-buffer coverage, and more.
 - **Enskild firma.** Tag transactions that belong to your sole proprietorship with 🏢 (one at a time, in bulk, or with a rule). They keep their normal category. The Enskild firma page shows yearly costs and income, lets you note what each purchase was for, and exports a CSV for your bookkeeping.
-- **Ask Claude.** Builds a summary of your finances (totals and averages by default; individual transactions only if you tick the box). It copies the summary, opens claude.ai, and you paste it in to chat with your own Claude account.
+- **Ask Claude.** Your monthly money talk with Claude, using your own Claude account. The app copies the text and opens Claude; you paste it in.
+  - **Monthly check-in:** after each import, a review of the month compared with a typical month, with new or pricier subscriptions, budgets, goals and your action plan.
+  - **Action plan:** paste Claude's checklist into the app. Actions can be tracked automatically (stay under a spending target, or stop a recurring payment), and next month's check-in reports how it went.
+  - **My profile:** your situation and goals (household, savings, loans, the firma), which the bank statement can't show.
+  - **Set up Claude:** instructions for a Claude project, so all finance chats share the same context. Paste the project's address and the app opens it directly.
+  - **Ask a question:** a longer summary for anything outside the check-in (totals and averages by default; individual transactions only if you tick the box).
 - **Savings goals.** Shows how much you need per month to reach each goal, and when you'll reach it at your current pace.
 - **Backup and export.** JSON backup/restore and CSV export.
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { BalanceChart, CategoryBars, IncomeExpenseChart, NetChart } from '../components/Charts';
 import { Empty, go, Kpi, PeriodPicker, periodRange, type Period } from '../components/ui';
 import { balanceSeries, catMap, generateInsights, latestMonth, monthlySummaries, topMerchants, totals } from '../lib/analytics';
+import { lastCompleteMonth } from '../lib/advisor';
 import { useStore } from '../lib/store';
 import { addMonths, monthKey } from '../lib/util';
 
@@ -27,6 +28,9 @@ export function Overview() {
   const balance = useMemo(() => balanceSeries(txs).filter((b) => b.month >= clampedFrom && b.month <= to), [txs, clampedFrom, to]);
   const periodTxs = useMemo(() => txs.filter((x) => monthKey(x.date) >= clampedFrom && monthKey(x.date) <= to), [txs, clampedFrom, to]);
   const merchants = useMemo(() => topMerchants(periodTxs, cats, 8), [periodTxs, cats]);
+  const checkInMonth = lastCompleteMonth(data);
+  const checkInDue = !!checkInMonth && !(data.checkins ?? []).some((c) => c.month === checkInMonth);
+  const openActions = (data.actions ?? []).filter((a) => a.status === 'open').length;
   const topInsights = useMemo(() => generateInsights(txs, data.categories, fmt.money).slice(0, 3), [txs, data.categories, fmt]);
 
   if (!txs.length) {
@@ -63,6 +67,14 @@ export function Overview() {
         </div>
         <PeriodPicker value={period} onChange={setPeriod} firstMonth={firstMonth} lastMonth={lastMonth} />
       </div>
+
+      {checkInDue && (
+        <div className="notice row">
+          <span>📅 <b>{fmt.monthLong(checkInMonth)}</b> is complete. Time for your monthly check-in with Claude{openActions ? `, including your ${openActions} open action${openActions > 1 ? 's' : ''}` : ''}.</span>
+          <span className="spacer" />
+          <button className="btn small primary" onClick={() => go('ask', { tab: 'checkin' })}>Start check-in</button>
+        </div>
+      )}
 
       <div className="grid kpis">
         <Kpi label="Income" value={fmt.money(t.income)} delta={delta(t.income, prev?.income, true) ?? `${fmt.money(t.income / months)} / month`} />

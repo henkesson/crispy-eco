@@ -1,50 +1,71 @@
-import { useMemo, useState } from 'react';
-import { Empty, go } from '../components/ui';
+import { useEffect, useMemo, useState } from 'react';
+import { CLAUDE_NEW, CopyNotice, copyAndOpenClaude, useClaudeUrl, type CopyStatus } from '../components/Claude';
+import { Empty, go, Segmented } from '../components/ui';
 import { useStore } from '../lib/store';
-import { copyText, isNative, openExternal } from '../lib/platform';
 import { buildFinanceSummary, DEFAULT_SUMMARY_OPTIONS, SUGGESTED_QUESTIONS, type SummaryOptions } from '../lib/summary';
+import { ActionPlan } from './advisor/ActionPlan';
+import { CheckIn } from './advisor/CheckIn';
+import { ClaudeSetup } from './advisor/ClaudeSetup';
+import { Profile } from './advisor/Profile';
 
-const CLAUDE_URL = 'https://claude.ai/new';
+const TABS = [
+  { value: 'checkin', label: '📅 Monthly check-in' },
+  { value: 'ask', label: '💬 Ask a question' },
+  { value: 'plan', label: '✅ Action plan' },
+  { value: 'profile', label: '👤 My profile' },
+  { value: 'setup', label: '⚙️ Set up Claude' },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
+
+function tabFromHash(): Tab {
+  const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
+  return TABS.some((x) => x.value === t) ? (t as Tab) : 'checkin';
+}
 
 export function AskClaude() {
-  const { data, fmt } = useStore();
-  const [opts, setOpts] = useState<SummaryOptions>(DEFAULT_SUMMARY_OPTIONS);
-  const [question, setQuestion] = useState('');
-  const [status, setStatus] = useState<'' | 'copied' | 'failed'>('');
-  const summary = useMemo(() => buildFinanceSummary(data, fmt, opts), [data, fmt, opts]);
-  const hasBusiness = data.transactions.some((t) => t.tags?.length);
-
-  if (!data.transactions.length) return <Empty title="No data yet"><button className="btn primary" onClick={() => go('import')}>Import a bank statement</button></Empty>;
-
-  const prompt = summary + (question.trim() ? `\n---\n\nMy question: ${question.trim()}\n` : '\n---\n\nPlease start with a short overview of how I\'m doing and the most valuable things to look at.\n');
-  const kb = new Blob([prompt]).size / 1024;
-
-  const copyAndOpen = async () => {
-    if (isNative) {
-      // In the Mac app: copy first, then open claude.ai in the default browser.
-      try { await copyText(prompt); setStatus('copied'); } catch { setStatus('failed'); }
-      await openExternal(CLAUDE_URL);
-      return;
-    }
-    // In a browser: open the tab synchronously (popup blockers), then copy.
-    const tab = window.open(CLAUDE_URL, '_blank');
-    try {
-      await copyText(prompt);
-      setStatus('copied');
-    } catch {
-      setStatus('failed');
-    }
-    tab?.focus();
-  };
-
-  const set = <K extends keyof SummaryOptions>(k: K, v: SummaryOptions[K]) => { setOpts({ ...opts, [k]: v }); setStatus(''); };
+  const { data } = useStore();
+  const [tab, setTab] = useState<Tab>(tabFromHash);
+  useEffect(() => {
+    const on = () => setTab(tabFromHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const goTab = (t: string) => go('ask', { tab: t });
+  const open = (data.actions ?? []).filter((a) => a.status === 'open').length;
 
   return (
     <div className="stack">
       <div>
         <h1>Ask Claude ✨</h1>
-        <p className="subtitle">Chat with Claude about your finances using your own Claude account. The app copies a summary, opens claude.ai, and you paste it in.</p>
+        <p className="subtitle">Your monthly money talk with Claude, using your own Claude account. The app prepares the numbers; you paste them into Claude and decide what to do.</p>
       </div>
+      <div><Segmented options={TABS.map((t) => ({ value: t.value, label: t.value === 'plan' && open ? `${t.label} (${open})` : t.label }))} value={tab} onChange={goTab} /></div>
+      {tab === 'profile' ? <Profile /> : tab === 'setup' ? <ClaudeSetup /> : !data.transactions.length ? (
+        <Empty title="No data yet"><button className="btn primary" onClick={() => go('import')}>Import a bank statement</button></Empty>
+      ) : tab === 'checkin' ? <CheckIn goTab={goTab} /> : tab === 'plan' ? <ActionPlan /> : <AskQuestion />}
+    </div>
+  );
+}
+
+function AskQuestion() {
+  const { data, fmt } = useStore();
+  const url = useClaudeUrl();
+  const [opts, setOpts] = useState<SummaryOptions>(DEFAULT_SUMMARY_OPTIONS);
+  const [question, setQuestion] = useState('');
+  const [status, setStatus] = useState<CopyStatus>('');
+  const summary = useMemo(() => buildFinanceSummary(data, fmt, opts), [data, fmt, opts]);
+  const hasBusiness = data.transactions.some((t) => t.tags?.length);
+
+  const prompt = summary + (question.trim() ? `\n---\n\nMy question: ${question.trim()}\n` : '\n---\n\nPlease start with a short overview of how I\'m doing and the most valuable things to look at.\n');
+  const kb = new Blob([prompt]).size / 1024;
+
+  const copyAndOpen = async () => setStatus(await copyAndOpenClaude(prompt, url));
+
+  const set = <K extends keyof SummaryOptions>(k: K, v: SummaryOptions[K]) => { setOpts({ ...opts, [k]: v }); setStatus(''); };
+
+  return (
+    <div className="stack">
+      <p className="muted" style={{ margin: 0 }}>For questions outside the monthly check-in: the app copies a longer summary of your finances, with your profile and action plan, and opens Claude.</p>
 
       <div className="card stack" style={{ gap: 12 }}>
         <label className="field">
@@ -60,16 +81,7 @@ export function AskClaude() {
           <button className="btn primary" onClick={copyAndOpen}>Copy summary & open Claude</button>
           <span className="muted small">{kb.toFixed(0)} KB of text</span>
         </div>
-        {status === 'copied' && (
-          <div className="notice good">
-            ✅ Copied! In the Claude tab, click the message box and paste with <b>⌘V</b>, then press Enter. Long pastes show up as an attachment — that's fine. Ask follow-up questions in the same chat.
-          </div>
-        )}
-        {status === 'failed' && (
-          <div className="notice warning">
-            Couldn't copy automatically. Select all the text in the preview below (click it, then ⌘A, ⌘C) and paste it into Claude.
-          </div>
-        )}
+        <CopyNotice status={status} project={url !== CLAUDE_NEW} />
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
@@ -96,7 +108,7 @@ export function AskClaude() {
         <p className="muted small" style={{ margin: 0 }}>
           🔒 Only what you see below is shared, and only when you paste it. By default that's totals and averages: no account numbers and no individual transactions. Include transactions if you want Claude to dig into specific purchases. Whatever you paste is stored in your Claude chat history.
         </p>
-        <textarea readOnly value={prompt} rows={18} style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12, width: '100%' }} onFocus={(e) => e.target.select()} aria-label="Summary preview" />
+        <textarea readOnly value={prompt} rows={18} className="mono" onFocus={(e) => e.target.select()} aria-label="Summary preview" />
       </div>
     </div>
   );

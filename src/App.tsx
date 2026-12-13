@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
+import { isNative } from './lib/platform';
 import { useStore } from './lib/store';
 import { appVersion } from './lib/updates';
 import { AskClaude } from './pages/AskClaude';
@@ -54,7 +55,7 @@ export function App() {
             {r.id === 'transactions' && uncategorized > 0 && <span className="badge" style={{ marginLeft: 'auto' }} title="Uncategorized">{uncategorized}</span>}
           </a>
         ))}
-        <div className="privacy">🔒 Your data stays in this browser unless you choose to share it. No accounts, no servers, no tracking.</div>
+        <div className="privacy">🔒 Your data stays {isNative ? 'on this Mac' : 'in this browser'} unless you choose to share it. No accounts, no servers, no tracking.</div>
       </nav>
       <main className="main">
         <UpdateBanner />

@@ -3,8 +3,14 @@ import { categorize, recategorizeAll, ruleMatches, withTag } from './categorize'
 import { DEFAULT_CATEGORIES, DEFAULT_RULES, DEFAULT_SETTINGS, UNCATEGORIZED } from './defaults';
 import { makeFormatter, type Fmt } from './format';
 import { loadData, saveData } from './platform';
-import type { AppData, Budget, Category, Goal, ImportRecord, Rule, Settings, Transaction } from './types';
+import type { Action, AppData, Budget, Category, CheckIn, Goal, ImportRecord, Profile, Rule, Settings, Transaction } from './types';
 import { uid } from './util';
+
+/** Today's date (local time) as YYYY-MM-DD */
+export function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export function emptyData(): AppData {
   return {
@@ -16,6 +22,9 @@ export function emptyData(): AppData {
     goals: [],
     imports: [],
     settings: DEFAULT_SETTINGS,
+    profile: {},
+    actions: [],
+    checkins: [],
     migrations: MIGRATIONS.map((m) => m.id),
   };
 }
@@ -68,6 +77,9 @@ export function normalizeData(raw: unknown): AppData {
     goals: Array.isArray(d.goals) ? d.goals : [],
     imports: Array.isArray(d.imports) ? d.imports : [],
     settings: { ...base.settings, ...(d.settings ?? {}) },
+    profile: d.profile && typeof d.profile === 'object' ? d.profile : {},
+    actions: Array.isArray(d.actions) ? d.actions : [],
+    checkins: Array.isArray(d.checkins) ? d.checkins : [],
   });
 }
 
@@ -90,6 +102,11 @@ interface Store {
   upsertGoal: (g: Goal) => void;
   deleteGoal: (id: string) => void;
   setSettings: (s: Partial<Settings>) => void;
+  setProfile: (p: Partial<Profile>) => void;
+  addActions: (texts: string[], track?: Action['track']) => void;
+  updateAction: (id: string, patch: Partial<Action>) => void;
+  deleteAction: (id: string) => void;
+  recordCheckIn: (c: CheckIn) => void;
   replaceAll: (d: AppData) => void;
   resetAll: () => void;
 }
@@ -167,6 +184,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     upsertGoal: (g) => update((d) => ({ ...d, goals: d.goals.some((x) => x.id === g.id) ? d.goals.map((x) => (x.id === g.id ? g : x)) : [...d.goals, g] })),
     deleteGoal: (id) => update((d) => ({ ...d, goals: d.goals.filter((g) => g.id !== id) })),
     setSettings: (s) => update((d) => ({ ...d, settings: { ...d.settings, ...s } })),
+    setProfile: (p) => update((d) => ({ ...d, profile: { ...d.profile, ...p, updatedAt: today() } })),
+    addActions: (texts, track) => update((d) => ({
+      ...d,
+      actions: [...(d.actions ?? []), ...texts.map((text) => ({ id: uid('a_'), text, createdAt: today(), status: 'open' as const, ...(track ? { track } : {}) }))],
+    })),
+    updateAction: (id, patch) => update((d) => ({
+      ...d,
+      actions: (d.actions ?? []).map((a) => {
+        if (a.id !== id) return a;
+        const next = { ...a, ...patch };
+        if (patch.status) next.closedAt = patch.status === 'open' ? undefined : today();
+        return next;
+      }),
+    })),
+    deleteAction: (id) => update((d) => ({ ...d, actions: (d.actions ?? []).filter((a) => a.id !== id) })),
+    recordCheckIn: (c) => update((d) => ({ ...d, checkins: [...(d.checkins ?? []).filter((x) => x.month !== c.month), c] })),
     replaceAll: (d) => setData(d),
     resetAll: () => setData(emptyData()),
   }), [data, loaded, update]);

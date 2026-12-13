@@ -1,4 +1,5 @@
 import { catMap, detectRecurring, generateInsights, latestDate, latestMonth, monthlySummaries, topMerchants, totals, balanceSeries } from './analytics';
+import { actionsSection, profileSection } from './advisor';
 import { hasTag } from './categorize';
 import { BUSINESS_TAG, UNCATEGORIZED } from './defaults';
 import type { Fmt } from './format';
@@ -55,6 +56,7 @@ export function buildFinanceSummary(data: AppData, fmt: Fmt, opts: SummaryOption
   }
   L.push('Please answer using these numbers, be concrete, and say when something would need data that isn\'t here.');
   L.push('');
+  L.push(...profileSection(data.profile));
 
   L.push(`## Totals (${from} to ${lastFull})`);
   L.push(`- Income: ${m(t.income)} (${m(t.income / n)}/month)`);
@@ -128,6 +130,8 @@ export function buildFinanceSummary(data: AppData, fmt: Fmt, opts: SummaryOption
       L.push('');
     }
   }
+
+  L.push(...actionsSection(data, fmt, { upTo: lastFull }));
 
   const insights = generateInsights(txs, data.categories, m);
   if (insights.length) {
